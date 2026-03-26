@@ -1,267 +1,287 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Ketupat Shuffle Game</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ketupat Shuffle Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-green: #065f46;
+            --accent-green: #10b981;
+        }
 
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            background: #f0fdf4 url('backgroundraya.jpg') no-repeat center center/cover fixed;
+            color: var(--primary-green);
+            margin: 0;
+            overflow-x: hidden;
+        }
 
-<style>
-body {
-  font-family: 'Poppins', sans-serif;
-  text-align: center;
-  background: url('backgroundraya.jpg') no-repeat center center/cover;
-  color: #064e3b;
-}
+        h1 { font-family: 'Great Vibes', cursive; font-size: 60px; margin: 10px 0; }
 
-h1 {
-  font-family: 'Great Vibes', cursive;
-  font-size: 60px;
-  color: #065f46;
-}
+        #game, #endScreen, #winScreen { display: none; padding: 20px; }
 
-#game, #endScreen, #winScreen { display: none; }
+        /* Container Cup */
+        #cups-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 30px;
+            margin: 80px auto 40px;
+            min-height: 220px;
+            position: relative;
+            max-width: 800px;
+        }
 
-.cup {
-  display: inline-block;
-  margin: 20px;
-  cursor: pointer;
-  transition: transform 0.4s ease;
-  will-change: transform;
-}
+        .cup-wrapper {
+            position: relative;
+            width: 120px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
 
-.cup img { width: 100px; }
+        .cup-img {
+            width: 110px;
+            z-index: 2;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
 
-#lives img { width: 40px; }
+        /* Ketupat/Prize sorok kat belakang cup */
+        .ketupat-prize {
+            position: absolute;
+            bottom: 10px;
+            width: 70px;
+            z-index: 1; /* Di belakang cup */
+            opacity: 1;
+        }
 
-button {
-  padding: 12px 25px;
-  font-size: 16px;
-  background: #10b981;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-}
-</style>
+        /* Class untuk angkat cup (Masa reveal & masa teka) */
+        .lifted { transform: translateY(-100px); }
+
+        #lives { margin-bottom: 20px; }
+        #lives img { width: 35px; margin: 0 5px; }
+
+        button {
+            padding: 15px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            background: var(--accent-green);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover { background: #059669; }
+        
+        .status-msg { font-size: 20px; font-weight: bold; min-height: 30px; margin: 10px; }
+    </style>
 </head>
-
 <body>
 
 <div id="intro">
-  <h1>Ketupat Shuffle</h1>
-  <p>Complete all stages to get your money packet !!</p>
-  <p>By: @ffarralee</p>
-  <button onclick="startGame()">Start Game</button>
+    <h1>Ketupat Shuffle</h1>
+    <p>Tengok betul-betul ketupat tu sorok kat mana!</p>
+    <p>Teka betul untuk dapatkan duit rayaa !!!!</p>
+    <P> By : @ffarralee</P>
+    <button onclick="startGame()">Mula Game</button>
 </div>
 
 <div id="game">
-  <h2 id="levelTitle"></h2>
-  <div id="lives"></div>
-  <div id="cups"></div>
+    <h2 id="levelTitle">Level 1</h2>
+    <div id="status" class="status-msg">Sedia...</div>
+    <div id="lives"></div>
+    <div id="cups-container"></div>
 </div>
 
 <div id="endScreen">
-  <h1>Selamat Hari Raya</h1>
-  <p>Maaf Zahir dan Batin</p>
-  <p>Sila cuba lagi</p>
-  <button onclick="restartGame()">Restart</button>
+    <h1>Alamak! Aduhai...</h1>
+    <p>Duit raya melayang! Cuba lagi bro.</p>
+    <button onclick="restartGame()">Main Semula</button>
 </div>
 
 <div id="winScreen">
-  <h1>Tahniah!</h1>
-  <p>Scan your reward below:</p>
-  <img src="qr.png">
+    <h1>Yeayyy Congratss !!</h1>
+    <p>Selamat Hari Raya Aidil Fitri</p>
+    <p> Maaf Zahir dan Batin Dari @ffarralee</p>
+    <img src="qr.png" alt="QR Reward" style="max-width: 250px; border: 8px solid white; border-radius: 15px;">
 </div>
 
 <script>
-
-let level = 1;
-let cups = [];
-let correctIndex = 0;
-let correctCup = null;
-let lives = 3;
-
-const levels = {
-  1: { cups: 3, speed: 800 },
-  2: { cups: 3, speed: 600 },
-  3: { cups: 3, speed: 400 }
+const LEVELS = {
+    1: { count: 3, shuffles: 6, speed: 500 },
+    2: { count: 3, shuffles: 10, speed: 400 },
+    3: { count: 4, shuffles: 15, speed: 300 }
 };
 
+let currentLevel = 1;
+let lives = 3;
+let isBusy = false;
+
 function startGame() {
-  document.getElementById('intro').style.display = 'none';
-  document.getElementById('game').style.display = 'block';
-  setupLevel();
-}
-
-function setupLevel() {
-  const game = levels[level];
-  cups = [];
-
-  correctIndex = Math.floor(Math.random() * game.cups);
-  correctCup = null;
-
-  document.getElementById('levelTitle').innerText = "Level " + level;
-
-  renderLives();
-  renderCups(game.cups);
-
-  // STEP 1: WAIT a moment showing ketupat
-  setTimeout(() => {
-
-    // STEP 2: HIDE ketupat FIRST (important)
-    hideKetupat();
-
-    // STEP 3: WAIT ONE FRAME so DOM updates properly
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-
-        // STEP 4: ONLY NOW shuffle starts
-        shuffleCups(game.speed);
-
-      });
-    });
-
-  }, 1500); // adjust preview time here
+    document.getElementById('intro').style.display = 'none';
+    document.getElementById('game').style.display = 'block';
+    setupLevel();
 }
 
 function renderLives() {
-  const livesDiv = document.getElementById('lives');
-  livesDiv.innerHTML = '';
-
-  for (let i = 0; i < lives; i++) {
-    const img = document.createElement('img');
-    img.src = 'kuih.png';
-    livesDiv.appendChild(img);
-  }
+    const div = document.getElementById('lives');
+    div.innerHTML = '';
+    for (let i = 0; i < lives; i++) {
+        div.innerHTML += `<img src="kuih.png" onerror="this.outerHTML='🍪'">`;
+    }
 }
 
-function renderCups(num) {
-  const cupsDiv = document.getElementById('cups');
-  cupsDiv.innerHTML = '';
+async function setupLevel() {
+    isBusy = true;
+    const config = LEVELS[currentLevel];
+    const container = document.getElementById('cups-container');
+    const status = document.getElementById('status');
+    
+    container.innerHTML = '';
+    document.getElementById('levelTitle').innerText = `Level ${currentLevel}`;
+    renderLives();
+    status.innerText = "Perhatikan ketupat...";
 
-  cups = [];
+    // 1. Create Cups & Place Prize
+    const correctIdx = Math.floor(Math.random() * config.count);
+    
+    for (let i = 0; i < config.count; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cup-wrapper';
+        
+        const cup = document.createElement('img');
+        cup.src = 'cup.png';
+        cup.className = 'cup-img';
+        cup.onerror = function() { this.src = 'https://cdn-icons-png.flaticon.com/512/5110/5110555.png'; }; // Placeholder kalau takde file
 
-  for (let i = 0; i < num; i++) {
-    const cup = document.createElement('div');
-    cup.className = 'cup';
+        wrapper.appendChild(cup);
 
-    const inner = document.createElement('div');
+        if (i === correctIdx) {
+            const prize = document.createElement('img');
+            prize.src = 'ketupat.png';
+            prize.className = 'ketupat-prize';
+            prize.id = 'the-prize';
+            prize.onerror = function() { this.src = 'https://cdn-icons-png.flaticon.com/512/3233/3233215.png'; };
+            wrapper.appendChild(prize);
+        }
 
-    if (i === correctIndex) {
-      correctCup = cup;
-      inner.innerHTML = "<img src='ketupat.png'><br><img src='cup.png'>";
-    } else {
-      inner.innerHTML = "<img src='cup.png'>";
+        cup.onclick = () => handleGuess(wrapper);
+        container.appendChild(wrapper);
     }
 
-    cup.appendChild(inner);
+    // 2. REVEAL PHASE (Penting!)
+    await wait(500);
+    const allCups = document.querySelectorAll('.cup-img');
+    
+    // Angkat semua cup
+    allCups.forEach(c => c.classList.add('lifted'));
+    
+    // Tunggu 1.5 saat bagi user nampak
+    await wait(1500);
+    
+    // Tutup balik
+    status.innerText = "Dah sedia? Shuffle!";
+    allCups.forEach(c => c.classList.remove('lifted'));
+    
+    await wait(600);
 
-    cup.onclick = function () {
-      guess(cup);
-    };
-
-    cups.push(cup);
-    cupsDiv.appendChild(cup);
-  }
+    // 3. SHUFFLE PHASE
+    await startShuffling(config);
+    status.innerText = "TEKA SEKARANG!";
+    isBusy = false;
 }
 
-function hideKetupat() {
-  cups.forEach(cup => {
-    cup.innerHTML = "<img src='cup.png'>";
-  });
+async function startShuffling(config) {
+    const container = document.getElementById('cups-container');
+    const wrappers = Array.from(container.children);
+    
+    for (let s = 0; s < config.shuffles; s++) {
+        let i = Math.floor(Math.random() * wrappers.length);
+        let j = Math.floor(Math.random() * wrappers.length);
+        while (i === j) j = Math.floor(Math.random() * wrappers.length);
+
+        const a = wrappers[i];
+        const b = wrappers[j];
+
+        const dist = b.getBoundingClientRect().left - a.getBoundingClientRect().left;
+
+        a.style.transition = `transform ${config.speed}ms ease-in-out`;
+        b.style.transition = `transform ${config.speed}ms ease-in-out`;
+
+        a.style.transform = `translateX(${dist}px)`;
+        b.style.transform = `translateX(${-dist}px)`;
+
+        await wait(config.speed);
+
+        // Reset positions & swap in DOM
+        a.style.transition = 'none';
+        b.style.transition = 'none';
+        a.style.transform = '';
+        b.style.transform = '';
+
+        const nextToA = a.nextSibling === b ? a : a.nextSibling;
+        container.insertBefore(a, b);
+        container.insertBefore(b, nextToA);
+
+        // Update tracking array
+        [wrappers[i], wrappers[j]] = [wrappers[j], wrappers[i]];
+    }
 }
 
-function shuffleCups(speed) {
-  let moves = 10;
+function handleGuess(wrapper) {
+    if (isBusy) return;
+    isBusy = true;
 
-  const interval = setInterval(() => {
+    const cup = wrapper.querySelector('.cup-img');
+    const hasPrize = wrapper.querySelector('#the-prize');
 
-    let i = Math.floor(Math.random() * cups.length);
-    let j = Math.floor(Math.random() * cups.length);
-
-    if (i === j) return;
-
-    const cupA = cups[i];
-    const cupB = cups[j];
-
-    const distance = (j - i) * 120;
-
-    // STEP 1: VISUAL MOVE FIRST (animation)
-    cupA.style.transition = "transform 0.4s ease";
-    cupB.style.transition = "transform 0.4s ease";
-
-    cupA.style.transform = `translateX(${distance}px)`;
-    cupB.style.transform = `translateX(${-distance}px)`;
+    cup.classList.add('lifted');
 
     setTimeout(() => {
-
-      // STEP 2: reset transform AFTER movement
-      cupA.style.transform = "none";
-      cupB.style.transform = "none";
-
-      // STEP 3: swap in array (real logic update)
-      cups[i] = cupB;
-      cups[j] = cupA;
-
-      // STEP 4: re-render in correct order
-      renderShuffle();
-
-    }, 400);
-
-    moves--;
-    if (moves <= 0) clearInterval(interval);
-
-  }, speed);
+        if (hasPrize) {
+            if (currentLevel >= 3) {
+                showScreen('winScreen');
+            } else {
+                alert("NICEUUU!");
+                currentLevel++;
+                setupLevel();
+            }
+        } else {
+            lives--;
+            renderLives();
+            if (lives <= 0) {
+                showScreen('endScreen');
+            } else {
+                alert("HAHAHAHAHAHAHAHAHA SALAH !");
+                cup.classList.remove('lifted');
+                isBusy = false;
+            }
+        }
+    }, 600);
 }
 
-function renderShuffle() {
-  const cupsDiv = document.getElementById('cups');
-  cupsDiv.innerHTML = '';
+function wait(ms) { return new Promise(res => setTimeout(res, ms)); }
 
-  cups.forEach(cup => {
-    cup.style.transform = 'none';
-    cupsDiv.appendChild(cup);
-  });
-}
-
-function guess(cupClicked) {
-
-  const index = cups.indexOf(cupClicked);
-
-  if (cups[index] === correctCup) {
-
-    alert('Betul!');
-
-    level++;
-
-    if (level > 3) {
-      document.getElementById('game').style.display = 'none';
-      document.getElementById('winScreen').style.display = 'block';
-    } else {
-      setupLevel();
-    }
-
-  } else {
-
-    lives--;
-    renderLives();
-
-    if (lives <= 0) {
-      document.getElementById('game').style.display = 'none';
-      document.getElementById('endScreen').style.display = 'block';
-    }
-  }
+function showScreen(id) {
+    document.getElementById('game').style.display = 'none';
+    document.getElementById(id).style.display = 'block';
 }
 
 function restartGame() {
-  level = 1;
-  lives = 3;
-  document.getElementById('endScreen').style.display = 'none';
-  document.getElementById('intro').style.display = 'block';
+    currentLevel = 1;
+    lives = 3;
+    document.getElementById('endScreen').style.display = 'none';
+    document.getElementById('intro').style.display = 'block';
 }
-
 </script>
-
 </body>
 </html>
