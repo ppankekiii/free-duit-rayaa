@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ketupat Shuffle Game</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  text-align: center;
+  background: url('backgroundraya.jpg') no-repeat center center/cover;
+  color: #064e3b;
+}
+
+h1 {
+  font-family: 'Great Vibes', cursive;
+  font-size: 60px;
+  color: #065f46;
+}
+
+#game, #endScreen, #winScreen { display: none; }
+
+.cup {
+  display: inline-block;
+  margin: 20px;
+  cursor: pointer;
+  transition: transform 0.4s ease;
+  will-change: transform;
+}
+
+.cup img { width: 100px; }
+
+#lives img { width: 40px; }
+
+button {
+  padding: 12px 25px;
+  font-size: 16px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="intro">
+  <h1>Ketupat Shuffle</h1>
+  <p>Complete all stages to get your money packet !!</p>
+  <p>By: @ffarralee</p>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="game">
+  <h2 id="levelTitle"></h2>
+  <div id="lives"></div>
+  <div id="cups"></div>
+</div>
+
+<div id="endScreen">
+  <h1>Selamat Hari Raya</h1>
+  <p>Maaf Zahir dan Batin</p>
+  <p>Sila cuba lagi</p>
+  <button onclick="restartGame()">Restart</button>
+</div>
+
+<div id="winScreen">
+  <h1>Tahniah!</h1>
+  <p>Scan your reward below:</p>
+  <img src="qr.png">
+</div>
+
+<script>
+
+let level = 1;
+let cups = [];
+let correctIndex = 0;
+let correctCup = null;
+let lives = 3;
+
+const levels = {
+  1: { cups: 3, speed: 800 },
+  2: { cups: 3, speed: 600 },
+  3: { cups: 3, speed: 400 }
+};
+
+function startGame() {
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  setupLevel();
+}
+
+function setupLevel() {
+  const game = levels[level];
+  cups = [];
+
+  correctIndex = Math.floor(Math.random() * game.cups);
+  correctCup = null;
+
+  document.getElementById('levelTitle').innerText = "Level " + level;
+
+  renderLives();
+  renderCups(game.cups);
+
+  // STEP 1: WAIT a moment showing ketupat
+  setTimeout(() => {
+
+    // STEP 2: HIDE ketupat FIRST (important)
+    hideKetupat();
+
+    // STEP 3: WAIT ONE FRAME so DOM updates properly
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+
+        // STEP 4: ONLY NOW shuffle starts
+        shuffleCups(game.speed);
+
+      });
+    });
+
+  }, 1500); // adjust preview time here
+}
+
+function renderLives() {
+  const livesDiv = document.getElementById('lives');
+  livesDiv.innerHTML = '';
+
+  for (let i = 0; i < lives; i++) {
+    const img = document.createElement('img');
+    img.src = 'kuih.png';
+    livesDiv.appendChild(img);
+  }
+}
+
+function renderCups(num) {
+  const cupsDiv = document.getElementById('cups');
+  cupsDiv.innerHTML = '';
+
+  cups = [];
+
+  for (let i = 0; i < num; i++) {
+    const cup = document.createElement('div');
+    cup.className = 'cup';
+
+    const inner = document.createElement('div');
+
+    if (i === correctIndex) {
+      correctCup = cup;
+      inner.innerHTML = "<img src='ketupat.png'><br><img src='cup.png'>";
+    } else {
+      inner.innerHTML = "<img src='cup.png'>";
+    }
+
+    cup.appendChild(inner);
+
+    cup.onclick = function () {
+      guess(cup);
+    };
+
+    cups.push(cup);
+    cupsDiv.appendChild(cup);
+  }
+}
+
+function hideKetupat() {
+  cups.forEach(cup => {
+    cup.innerHTML = "<img src='cup.png'>";
+  });
+}
+
+function shuffleCups(speed) {
+  let moves = 10;
+
+  const interval = setInterval(() => {
+
+    let i = Math.floor(Math.random() * cups.length);
+    let j = Math.floor(Math.random() * cups.length);
+
+    if (i === j) return;
+
+    const cupA = cups[i];
+    const cupB = cups[j];
+
+    const distance = (j - i) * 120;
+
+    // STEP 1: VISUAL MOVE FIRST (animation)
+    cupA.style.transition = "transform 0.4s ease";
+    cupB.style.transition = "transform 0.4s ease";
+
+    cupA.style.transform = `translateX(${distance}px)`;
+    cupB.style.transform = `translateX(${-distance}px)`;
+
+    setTimeout(() => {
+
+      // STEP 2: reset transform AFTER movement
+      cupA.style.transform = "none";
+      cupB.style.transform = "none";
+
+      // STEP 3: swap in array (real logic update)
+      cups[i] = cupB;
+      cups[j] = cupA;
+
+      // STEP 4: re-render in correct order
+      renderShuffle();
+
+    }, 400);
+
+    moves--;
+    if (moves <= 0) clearInterval(interval);
+
+  }, speed);
+}
+
+function renderShuffle() {
+  const cupsDiv = document.getElementById('cups');
+  cupsDiv.innerHTML = '';
+
+  cups.forEach(cup => {
+    cup.style.transform = 'none';
+    cupsDiv.appendChild(cup);
+  });
+}
+
+function guess(cupClicked) {
+
+  const index = cups.indexOf(cupClicked);
+
+  if (cups[index] === correctCup) {
+
+    alert('Betul!');
+
+    level++;
+
+    if (level > 3) {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('winScreen').style.display = 'block';
+    } else {
+      setupLevel();
+    }
+
+  } else {
+
+    lives--;
+    renderLives();
+
+    if (lives <= 0) {
+      document.getElementById('game').style.display = 'none';
+      document.getElementById('endScreen').style.display = 'block';
+    }
+  }
+}
+
+function restartGame() {
+  level = 1;
+  lives = 3;
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('intro').style.display = 'block';
+}
+
+</script>
+
+</body>
+</html>
